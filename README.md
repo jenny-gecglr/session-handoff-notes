@@ -1,14 +1,12 @@
 # session-handoff-notes
 
-![session-handoff-notes](assets/banner.jpg)
+<img src="assets/banner.jpg" alt="session-handoff-notes" width="770">
 
 **End a session with a checked handoff note, and find every place an old rule is still written.**
 
 *Python CLI and Claude Code skill*
 
-![License: MIT](https://img.shields.io/badge/License-MIT-green.svg) ![Claude Code skill](https://img.shields.io/badge/Claude%20Code-skill-582377.svg) ![Language: Python](https://img.shields.io/badge/language-Python-1F3026.svg)
-
-## See it in ten seconds
+Two scripts: one writes and checks the note an agent session leaves for the next one, the other lists every file where a rule you just changed is still written, in any of its spellings. Neither changes your files: `new` creates one note and never overwrites.
 
 A handoff note that looked finished, checked on the demo project:
 
@@ -33,6 +31,61 @@ HISTORY (leave as written): 2
   demo-project/decisions/send-time.md:3: [20:00] We chose 20:00.
 NOT SEARCHED: 0
 ```
+
+**Needs:** Python 3. No third-party packages and no network access.
+
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg) ![Claude Code skill](https://img.shields.io/badge/Claude%20Code-skill-582377.svg) ![Language: Python](https://img.shields.io/badge/language-Python-1F3026.svg)
+
+## Try it on a demo project
+
+The first command builds a small project with mistakes on purpose, the second checks its handoff note:
+
+```bash
+git clone https://github.com/jenny-gecglr/session-handoff-notes
+cd session-handoff-notes
+python -B -X utf8 scripts/make_demo_project.py demo-project
+python -B -X utf8 scripts/handoff.py check demo-project/HANDOFF.md --root demo-project
+```
+
+```
+Demo project created: demo-project
+H02 empty section (write 'none'): Background processes
+```
+
+The other four problems shown above follow, and the check exits with code 1. Two more commands on the same project:
+
+```bash
+python -B -X utf8 scripts/find_old_rule.py demo-project --time 20:00
+python -B -X utf8 scripts/handoff.py unlogged --root demo-project
+```
+
+The first prints the second block above. The second reports the work folder that has no log line. Both exit with code 1.
+
+## Options
+
+| Command or option | What it does |
+|---|---|
+| `handoff.py new NOTE --root DIR --since HOURS --title T` | Write an empty note, listing recently changed files. Never overwrites |
+| `handoff.py check NOTE --root DIR` | Run H01 to H07. File paths are relative to `DIR` |
+| `handoff.py unlogged --root DIR --log FILE --work DIR --days N` | Work folders whose newest `.md` or `.txt` file is newer than their last log line (defaults: `log.md`, `outputs`, 14) |
+| `find_old_rule.py FOLDER...` | List where an old rule is still written. Read only |
+| `--term TEXT` | Words, also matching case, hyphen, underscore, joined and plural forms |
+| `--number N` | 3 also finds "three", 53.3 finds "53,3", 80% finds "80 percent" |
+| `--unit WORD` | With `--number`: only next to this word |
+| `--time HH:MM` | 20:00 also finds 20.00, 20h, 8 PM, 8:00 p.m. |
+| `--regex PATTERN` | Your own pattern |
+| `--history GLOB` | Files that record the past, listed apart (added to the defaults) |
+| `--no-default-history` | Turn the default history patterns off |
+
+Exit codes for all commands: 0 clean, 1 findings, 2 input error.
+
+## Use it as a Claude Code skill
+
+```
+git clone https://github.com/jenny-gecglr/session-handoff-notes ~/.claude/skills/session-handoff-notes
+```
+
+Say "wrap up the session" or "from now on we send at 18:00". The skill runs the scripts and asks before it writes or changes anything.
 
 ## Why this exists
 
@@ -87,45 +140,6 @@ The note checks:
 
 The sections are: Done, Not finished, Open decisions, Waiting for approval, Decisions made for the user, Files, Last commands, Models used, Background processes, Next step.
 
-## Quick start
-
-```
-git clone https://github.com/jenny-gecglr/session-handoff-notes
-cd session-handoff-notes
-python -B -X utf8 scripts/make_demo_project.py demo-project
-python -B -X utf8 scripts/handoff.py check demo-project/HANDOFF.md --root demo-project
-python -B -X utf8 scripts/find_old_rule.py demo-project --time 20:00
-python -B -X utf8 scripts/handoff.py unlogged --root demo-project
-```
-
-The last three commands exit with code 1, because the demo project has mistakes on purpose.
-
-## Options
-
-| Command or option | What it does |
-|---|---|
-| `handoff.py new NOTE --root DIR --since HOURS --title T` | Write an empty note, listing recently changed files. Never overwrites |
-| `handoff.py check NOTE --root DIR` | Run H01 to H07. File paths are relative to `DIR` |
-| `handoff.py unlogged --root DIR --log FILE --work DIR --days N` | Work folders whose newest `.md` or `.txt` file is newer than their last log line (defaults: `log.md`, `outputs`, 14) |
-| `find_old_rule.py FOLDER...` | List where an old rule is still written. Read only |
-| `--term TEXT` | Words, also matching case, hyphen, underscore, joined and plural forms |
-| `--number N` | 3 also finds "three", 53.3 finds "53,3", 80% finds "80 percent" |
-| `--unit WORD` | With `--number`: only next to this word |
-| `--time HH:MM` | 20:00 also finds 20.00, 20h, 8 PM, 8:00 p.m. |
-| `--regex PATTERN` | Your own pattern |
-| `--history GLOB` | Files that record the past, listed apart (added to the defaults) |
-| `--no-default-history` | Turn the default history patterns off |
-
-Exit codes for all commands: 0 clean, 1 findings, 2 input error.
-
-## Use it as a Claude Code skill
-
-```
-git clone https://github.com/jenny-gecglr/session-handoff-notes ~/.claude/skills/session-handoff-notes
-```
-
-Say "wrap up the session" or "from now on we send at 18:00". The skill runs the scripts and asks before it writes or changes anything.
-
 ## What makes it different
 
 - The handoff note is checked, not only written. A missing file or a later edit is reported.
@@ -148,8 +162,6 @@ Say "wrap up the session" or "from now on we send at 18:00". The skill runs the 
 |---|---|---|
 | Python 3 | Both scripts | python.org or your package manager |
 | Claude Code, or another agent that reads `SKILL.md` | Only to use it as a skill | Anthropic |
-
-No third-party packages and no network access.
 
 ## Test it yourself
 
